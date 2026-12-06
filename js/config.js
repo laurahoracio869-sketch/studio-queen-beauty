@@ -353,4 +353,13 @@ export const gallery = [
   { src: "img/unha-roxa.jpg", alt: "Unhas stiletto roxas cromadas" },
   { src: "img/unha-perolada.jpg", alt: "Unhas peroladas" },
   { src: "img/unha-francesinha.jpg", alt: "Francesinha preta" },
+  { src: "img/cilios-volume-1.jpg", alt: "Extensão de cílios volume com sobrancelha alinhada" },
+  { src: "img/cilios-volume-2.jpg", alt: "Cílios volume em olhar castanho, de perto" },
+  { src: "img/cilios-cachos.jpg", alt: "Cílios com efeito delineado e sobrancelhas naturais" },
+  { src: "img/cilios-delineado.jpg", alt: "Cílios alongados com efeito delineado" },
+  { src: "img/cilios-pertinho.jpg", alt: "Detalhe bem de perto da extensão de cílios" },
+  { src: "img/cilios-sobrancelha-1.jpg", alt: "Cílios e sobrancelha desenhada, de perfil" },
+  { src: "img/cilios-sobrancelha-2.jpg", alt: "Cílios e sobrancelhas marcadas" },
+  { src: "img/sobrancelha-design.jpg", alt: "Design de sobrancelha com henna" },
+  { src: "img/sobrancelha-natural.jpg", alt: "Sobrancelhas naturais modeladas" },
 ];
