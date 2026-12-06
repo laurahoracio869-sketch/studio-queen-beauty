@@ -19,6 +19,7 @@
   font-size: 0.95rem;
 }
 .admin-table button { min-height: 36px; margin: 0.15rem 0.15rem 0 0; }
+.admin-input { min-height: 36px; width: 9rem; font-size: 0.92rem; }
 .free-list { display: grid; gap: 0.35rem; }
 .pay-pendente, .pay-aguardando { color: #8a3d32; }
 .pay-pago, .pay-sinal { color: var(--ok); }

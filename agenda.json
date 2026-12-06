@@ -6,6 +6,12 @@
       "scope": "studio"
     },
     {
+      "date": "2026-12-18",
+      "start": "08:00",
+      "minutes": 90,
+      "scope": "talita"
+    },
+    {
       "date": "2026-12-21",
       "allDay": true,
       "scope": "studio"

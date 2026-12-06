@@ -39,6 +39,50 @@ let editingId = "";
 
 const $ = (id) => document.getElementById(id);
 
+function cellInput(row, key, placeholder) {
+  const td = document.createElement("td");
+  const input = document.createElement("input");
+  input.className = "admin-input";
+  input.type = key === "phone" ? "tel" : "text";
+  input.placeholder = placeholder;
+  input.value = row[key] || "";
+  input.setAttribute("data-field", key);
+  td.append(input);
+  return td;
+}
+
+function readInline(row, tr) {
+  const next = { ...row };
+  tr.querySelectorAll("[data-field]").forEach((input) => {
+    next[input.getAttribute("data-field")] = input.value.trim();
+  });
+  const pay = tr.querySelector("select");
+  if (pay) next.payment = pay.value;
+  return next;
+}
+
+async function saveInline(row, tr) {
+  const next = readInline(row, tr);
+  if (live && studio.scriptUrl) {
+    const response = await fetch(studio.scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "admin",
+        code: $("senha").value,
+        op: "edit",
+        booking: { ...next, id: row.id, override: true },
+      }),
+    });
+    const data = await response.json();
+    if (!data.ok) return;
+    rows = data.rows;
+  } else {
+    rows = rows.map((item) => (item.id === row.id ? { ...next, by: session?.name || next.by } : item));
+  }
+  render();
+}
+
 function payLabel(value) {
   return { pago: "Pago", sinal: "Sinal pago", aguardando: "Aguardando sinal", pendente: "Pendente" }[value] || value;
 }
@@ -63,34 +107,46 @@ function render() {
   if (!visible.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 7;
+    td.colSpan = 9;
     td.textContent = "Nenhum horário marcado nesse filtro.";
     tr.append(td);
     body.append(tr);
   }
   for (const row of visible) {
     const tr = document.createElement("tr");
-    for (const text of [
-      row.date.split("-").reverse().join("/"),
-      row.time,
-      row.professional === "talita" ? "Talita" : "Steffane",
-      row.client,
-      row.service,
-    ]) {
+    const fixed = [row.date.split("-").reverse().join("/"), row.time, row.professional === "talita" ? "Talita" : "Steffane"];
+    for (const text of fixed) {
       const td = document.createElement("td");
       td.textContent = text;
       tr.append(td);
     }
+    tr.append(cellInput(row, "client", "Nome"));
+    tr.append(cellInput(row, "phone", "Contato"));
+    tr.append(cellInput(row, "service", "Procedimento"));
     const pay = document.createElement("td");
-    pay.textContent = payLabel(row.payment);
-    pay.className = `pay-${row.payment}`;
+    const paySelect = document.createElement("select");
+    paySelect.className = "admin-input";
+    for (const [value, label] of [
+      ["aguardando", "Aguardando sinal"],
+      ["sinal", "Sinal pago"],
+      ["pago", "Pago"],
+      ["pendente", "Pendente"],
+    ]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      if (row.payment === value) option.selected = true;
+      paySelect.append(option);
+    }
+    pay.append(paySelect);
+    const noteCell = cellInput(row, "note", "Observação");
     const actions = document.createElement("td");
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "btn btn-ghost";
-    edit.textContent = "Editar";
-    edit.addEventListener("click", () => startEdit(row));
-    actions.append(edit);
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn btn-ghost";
+    save.textContent = "Salvar";
+    save.addEventListener("click", () => saveInline(row, tr));
+    actions.append(save);
     if (row.payment !== "pago") {
       const paid = document.createElement("button");
       paid.type = "button";
@@ -105,7 +161,7 @@ function render() {
     cancel.textContent = "Liberar";
     cancel.addEventListener("click", () => updateRow(row.id, "cancel"));
     actions.append(cancel);
-    tr.append(pay, actions);
+    tr.append(pay, noteCell, actions);
     body.append(tr);
   }
   renderFree(day, pro);
@@ -152,6 +208,7 @@ function selectedManualService() {
 function refreshProfessionalHint() {
   const service = selectedManualService();
   $("m-pro").textContent = service ? `Profissional: ${service.professionalId === "talita" ? "Talita" : "Steffane"}` : "";
+  if (service && document.activeElement !== $("m-procedimento")) $("m-procedimento").value = service.name;
 }
 
 function startEdit(row) {
@@ -165,6 +222,7 @@ function startEdit(row) {
   $("m-nota").value = row.note || "";
   $("m-salvar").textContent = "Salvar alteração";
   refreshProfessionalHint();
+  $("m-procedimento").value = row.service || "";
   showTab("nova");
 }
 
@@ -229,7 +287,7 @@ async function saveManual(event) {
     professional: service.professionalId,
     client: $("m-cliente").value.trim() || "Cliente sem nome",
     phone: $("m-telefone").value.trim(),
-    service: service.name,
+    service: $("m-procedimento").value.trim() || service.name,
     serviceId: service.id,
     payment: $("m-pagamento").value,
     note: $("m-nota").value.trim(),
