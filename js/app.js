@@ -3,6 +3,8 @@ import {
   addDays,
   buildRequest,
   listSlots,
+  normalizeDate,
+  normalizeTime,
   publicMarks,
   salvadorClock,
   serviceById,
@@ -487,7 +489,13 @@ async function loadAgenda() {
         const remote = await fetch(`${studio.scriptUrl}?action=busy`);
         const data = await remote.json();
         if (data.ok && Array.isArray(data.blocks)) {
-          state.agenda.blocks.push(...data.blocks);
+          state.agenda.blocks.push(
+            ...data.blocks.map((block) => ({
+              ...block,
+              date: normalizeDate(block.date),
+              start: block.allDay ? block.start : normalizeTime(block.start),
+            })),
+          );
         }
       } catch {
         /* a agenda local continua valendo */

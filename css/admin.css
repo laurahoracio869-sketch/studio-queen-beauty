@@ -23,3 +23,19 @@
 .free-list { display: grid; gap: 0.35rem; }
 .pay-pendente, .pay-aguardando { color: #8a3d32; }
 .pay-pago, .pay-sinal { color: var(--ok); }
+
+.admin-actions { min-width: 11rem; }
+.status-pill {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.status-agendado { color: var(--heading); }
+.status-realizado { color: var(--ok); }
+.status-cancelado { color: #8a3d32; }
+.admin-table tr.is-realizado { background: #f3f7f1; }
+.admin-table tr.is-cancelado { background: #f6f1ec; color: #7a6a60; }
+.admin-table tr.is-cancelado td:not(.admin-actions) { text-decoration: line-through; }
+.admin-table tr.is-editing { outline: 1px solid var(--line); }
+#agenda-aviso { margin: 0.6rem 0; }

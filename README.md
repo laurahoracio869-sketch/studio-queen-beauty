@@ -101,6 +101,6 @@ Enquanto `studio.scriptUrl` estiver vazio, o site usa só o `agenda.json` e o Wh
 6. Em Propriedades do script, crie `NOTIFY_EMAIL` com `laurahoracio869@gmail.com`.
 7. Implantar → Nova implantação → App da Web. Executar como você. Quem pode acessar: qualquer pessoa.
 8. Copie a URL que termina em `/exec` para `studio.scriptUrl` em `js/config.js` e publique o site de novo.
-9. Abra `admin.html` e entre com o código. A Talita já vê a agenda de unhas; a Steffane, a de cílios e sobrancelhas. As duas agendas ficam no filtro. Nova marcação, editar, marcar pago e liberar horário ficam registrados em `alteradoPor`.
+9. Abra `admin.html` e entre com o código. A Talita já vê a agenda de unhas; a Steffane, a de cílios e sobrancelhas. As duas agendas ficam no filtro. Em cada horário: Alteração, Salvar, Procedimento realizado e Procedimento cancelado (a linha cancelada não é apagada; some só da grade pública). Tudo fica registrado em `alteradoPor`.
 
 A página pública só recebe intervalos ocupados. Nome, telefone e pagamento ficam na planilha.

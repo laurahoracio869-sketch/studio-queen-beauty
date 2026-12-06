@@ -1,5 +1,13 @@
 import { services, studio } from "./config.js";
-import { defaultAgendaFilter, listSlots, reviewManualBooking, serviceById } from "./booking.js";
+import {
+  defaultAgendaFilter,
+  listSlots,
+  normalizeBookingRow,
+  normalizeDate,
+  normalizeStatus,
+  reviewManualBooking,
+  serviceById,
+} from "./booking.js";
 
 const demo = [
   {
@@ -15,6 +23,7 @@ const demo = [
     payment: "aguardando",
     note: "Registro fictício para ver a tela.",
     by: "Laura",
+    status: "agendado",
   },
   {
     id: "demo-2",
@@ -29,21 +38,42 @@ const demo = [
     payment: "pago",
     note: "Não é uma cliente do studio.",
     by: "Steffane",
+    status: "agendado",
   },
 ];
 
-let rows = demo.map((row) => ({ ...row }));
+let rows = demo.map((row) => normalizeBookingRow(row));
 let live = false;
 let session = null;
-let editingId = "";
+let inlineEditId = "";
 
 const $ = (id) => document.getElementById(id);
 
-function cellInput(row, key, placeholder) {
+function statusLabel(value) {
+  return { agendado: "Agendado", realizado: "Realizado", cancelado: "Cancelado" }[normalizeStatus(value)] || value;
+}
+
+function showAgendaNotice(text) {
+  const box = $("agenda-aviso");
+  if (!box) return;
+  if (!text) {
+    box.hidden = true;
+    box.textContent = "";
+    return;
+  }
+  box.hidden = false;
+  box.textContent = text;
+}
+
+function applyRows(list) {
+  rows = (list || []).map((row) => normalizeBookingRow(row));
+}
+
+function cellInput(row, key, placeholder, type = "text") {
   const td = document.createElement("td");
   const input = document.createElement("input");
   input.className = "admin-input";
-  input.type = key === "phone" ? "tel" : "text";
+  input.type = type;
   input.placeholder = placeholder;
   input.value = row[key] || "";
   input.setAttribute("data-field", key);
@@ -51,18 +81,52 @@ function cellInput(row, key, placeholder) {
   return td;
 }
 
+function cellText(value) {
+  const td = document.createElement("td");
+  td.textContent = value || "—";
+  return td;
+}
+
 function readInline(row, tr) {
   const next = { ...row };
   tr.querySelectorAll("[data-field]").forEach((input) => {
-    next[input.getAttribute("data-field")] = input.value.trim();
+    const key = input.getAttribute("data-field");
+    next[key] = input.value.trim();
   });
-  const pay = tr.querySelector("select");
+  const pay = tr.querySelector("select[data-field='payment']") || tr.querySelector("select");
   if (pay) next.payment = pay.value;
+  next.date = normalizeDate(next.date);
   return next;
 }
 
+function paymentSelect(row) {
+  const pay = document.createElement("td");
+  const paySelect = document.createElement("select");
+  paySelect.className = "admin-input";
+  paySelect.setAttribute("data-field", "payment");
+  for (const [value, label] of [
+    ["aguardando", "Aguardando sinal"],
+    ["sinal", "Sinal pago"],
+    ["pago", "Pago"],
+    ["pendente", "Pendente"],
+  ]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    if (row.payment === value) option.selected = true;
+    paySelect.append(option);
+  }
+  pay.append(paySelect);
+  return pay;
+}
+
 async function saveInline(row, tr) {
+  if (inlineEditId !== row.id) {
+    showAgendaNotice("Toque em Alteração antes de salvar.");
+    return;
+  }
   const next = readInline(row, tr);
+  showAgendaNotice("");
   if (live && studio.scriptUrl) {
     const response = await fetch(studio.scriptUrl, {
       method: "POST",
@@ -75,27 +139,38 @@ async function saveInline(row, tr) {
       }),
     });
     const data = await response.json();
-    if (!data.ok) return;
-    rows = data.rows;
+    if (!data.ok) {
+      showAgendaNotice(data.error || "Não foi possível salvar a alteração.");
+      return;
+    }
+    applyRows(data.rows);
   } else {
-    rows = rows.map((item) => (item.id === row.id ? { ...next, by: session?.name || next.by } : item));
+    rows = rows.map((item) => (item.id === row.id ? normalizeBookingRow({ ...next, by: session?.name || next.by }) : item));
   }
+  inlineEditId = "";
   render();
-}
-
-function payLabel(value) {
-  return { pago: "Pago", sinal: "Sinal pago", aguardando: "Aguardando sinal", pendente: "Pendente" }[value] || value;
 }
 
 function agendaFromRows() {
   return {
-    blocks: rows.map((row) => ({
-      date: row.date,
-      start: row.time,
-      minutes: row.minutes,
-      scope: row.professional,
-    })),
+    blocks: rows
+      .filter((row) => normalizeStatus(row.status) !== "cancelado")
+      .map((row) => ({
+        date: normalizeDate(row.date),
+        start: row.time,
+        minutes: row.minutes,
+        scope: row.professional,
+      })),
   };
+}
+
+function actionButton(label, className, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
 }
 
 function render() {
@@ -103,68 +178,82 @@ function render() {
   const day = $("filtro-dia").value;
   const body = $("linhas");
   body.replaceChildren();
-  const visible = rows.filter((row) => (pro === "todas" || row.professional === pro) && (!day || row.date === day));
+  const visible = rows.filter((row) => {
+    const date = normalizeDate(row.date);
+    return (pro === "todas" || row.professional === pro) && (!day || date === day);
+  });
   if (!visible.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 9;
+    td.colSpan = 10;
     td.textContent = "Nenhum horário marcado nesse filtro.";
     tr.append(td);
     body.append(tr);
   }
   for (const row of visible) {
     const tr = document.createElement("tr");
-    const fixed = [row.date.split("-").reverse().join("/"), row.time, row.professional === "talita" ? "Talita" : "Steffane"];
-    for (const text of fixed) {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.append(td);
+    const status = normalizeStatus(row.status);
+    const editing = inlineEditId === row.id;
+    tr.classList.add(`is-${status}`);
+    if (editing) tr.classList.add("is-editing");
+    const date = normalizeDate(row.date);
+    if (editing) {
+      tr.append(cellInput(row, "date", "", "date"));
+      const timeCell = cellInput({ ...row, time: row.time || "" }, "time", "", "time");
+      timeCell.querySelector("input").value = row.time || "";
+      tr.append(timeCell);
+    } else {
+      tr.append(cellText(date ? date.split("-").reverse().join("/") : ""));
+      tr.append(cellText(row.time));
     }
-    tr.append(cellInput(row, "client", "Nome"));
-    tr.append(cellInput(row, "phone", "Contato"));
-    tr.append(cellInput(row, "service", "Procedimento"));
-    const pay = document.createElement("td");
-    const paySelect = document.createElement("select");
-    paySelect.className = "admin-input";
-    for (const [value, label] of [
-      ["aguardando", "Aguardando sinal"],
-      ["sinal", "Sinal pago"],
-      ["pago", "Pago"],
-      ["pendente", "Pendente"],
-    ]) {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      if (row.payment === value) option.selected = true;
-      paySelect.append(option);
+    tr.append(cellText(row.professional === "talita" ? "Talita" : row.professional === "steffane" ? "Steffane" : row.professional));
+    if (editing) {
+      tr.append(cellInput(row, "client", "Nome"));
+      tr.append(cellInput(row, "phone", "Contato", "tel"));
+      tr.append(cellInput(row, "service", "Procedimento"));
+      tr.append(paymentSelect(row));
+      tr.append(cellInput(row, "note", "Observação"));
+    } else {
+      tr.append(cellText(row.client));
+      tr.append(cellText(row.phone));
+      tr.append(cellText(row.service));
+      tr.append(cellText(payLabel(row.payment)));
+      tr.append(cellText(row.note));
     }
-    pay.append(paySelect);
-    const noteCell = cellInput(row, "note", "Observação");
+    const statusCell = document.createElement("td");
+    const pill = document.createElement("span");
+    pill.className = `status-pill status-${status}`;
+    pill.textContent = statusLabel(status);
+    statusCell.append(pill);
+    tr.append(statusCell);
     const actions = document.createElement("td");
-    const save = document.createElement("button");
-    save.type = "button";
-    save.className = "btn btn-ghost";
-    save.textContent = "Salvar";
-    save.addEventListener("click", () => saveInline(row, tr));
-    actions.append(save);
-    if (row.payment !== "pago") {
-      const paid = document.createElement("button");
-      paid.type = "button";
-      paid.className = "btn btn-ghost";
-      paid.textContent = "Marcar pago";
-      paid.addEventListener("click", () => updateRow(row.id, "paid"));
-      actions.append(paid);
+    actions.className = "admin-actions";
+    actions.append(
+      actionButton("Alteração", "btn btn-ghost", () => {
+        inlineEditId = row.id;
+        showAgendaNotice("");
+        showTab("agenda");
+        render();
+      }),
+    );
+    actions.append(actionButton("Salvar", "btn btn-ghost", () => saveInline(row, tr)));
+    if (status !== "realizado") {
+      actions.append(actionButton("Procedimento realizado", "btn btn-ghost", () => updateRow(row.id, "done")));
     }
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "btn btn-ghost";
-    cancel.textContent = "Liberar";
-    cancel.addEventListener("click", () => updateRow(row.id, "cancel"));
-    actions.append(cancel);
-    tr.append(pay, noteCell, actions);
+    if (status !== "cancelado") {
+      actions.append(actionButton("Procedimento cancelado", "btn btn-ghost", () => updateRow(row.id, "cancel")));
+    }
+    if (status === "cancelado" || status === "realizado") {
+      actions.append(actionButton("Reabrir horário", "btn btn-ghost", () => updateRow(row.id, "reopen")));
+    }
+    tr.append(actions);
     body.append(tr);
   }
   renderFree(day, pro);
+}
+
+function payLabel(value) {
+  return { pago: "Pago", sinal: "Sinal pago", aguardando: "Aguardando sinal", pendente: "Pendente" }[value] || value;
 }
 
 function renderFree(day, pro) {
@@ -211,22 +300,8 @@ function refreshProfessionalHint() {
   if (service && document.activeElement !== $("m-procedimento")) $("m-procedimento").value = service.name;
 }
 
-function startEdit(row) {
-  editingId = row.id;
-  $("m-cliente").value = row.client;
-  $("m-telefone").value = row.phone || "";
-  $("m-servico").value = row.serviceId || "";
-  $("m-data").value = row.date;
-  $("m-hora").value = row.time;
-  $("m-pagamento").value = row.payment;
-  $("m-nota").value = row.note || "";
-  $("m-salvar").textContent = "Salvar alteração";
-  refreshProfessionalHint();
-  $("m-procedimento").value = row.service || "";
-  showTab("nova");
-}
-
 async function updateRow(id, action) {
+  showAgendaNotice("");
   if (live && studio.scriptUrl) {
     const response = await fetch(studio.scriptUrl, {
       method: "POST",
@@ -235,16 +310,20 @@ async function updateRow(id, action) {
     });
     const data = await response.json();
     if (!data.ok) {
-      $("login-error").hidden = false;
-      $("login-error").textContent = "O código não conferiu.";
+      showAgendaNotice(data.error === "codigo" ? "O código não conferiu." : data.error || "Não foi possível atualizar.");
       return;
     }
-    rows = data.rows;
+    applyRows(data.rows);
   } else if (action === "cancel") {
-    rows = rows.filter((row) => row.id !== id);
-  } else {
+    rows = rows.map((row) => (row.id === id ? { ...row, status: "cancelado", by: session.name } : row));
+  } else if (action === "done") {
+    rows = rows.map((row) => (row.id === id ? { ...row, status: "realizado", by: session.name } : row));
+  } else if (action === "reopen") {
+    rows = rows.map((row) => (row.id === id ? { ...row, status: "agendado", by: session.name } : row));
+  } else if (action === "paid") {
     rows = rows.map((row) => (row.id === id ? { ...row, payment: "pago", by: session.name } : row));
   }
+  if (inlineEditId === id && action !== "edit") inlineEditId = "";
   render();
 }
 
@@ -259,14 +338,7 @@ async function saveManual(event) {
     agenda: agendaFromRows(),
     override: $("m-override").checked,
   };
-  if (editingId) {
-    const current = rows.find((row) => row.id === editingId);
-    draft.agenda = {
-      blocks: draft.agenda.blocks.filter(
-        (block) => !(block.date === current.date && block.start === current.time && block.scope === current.professional),
-      ),
-    };
-  }
+  // A aba Nova marcação sempre cria um horário novo. Edição é na própria linha.
   const review = reviewManualBooking(draft);
   const warning = $("m-aviso");
   if (!review.ok) {
@@ -280,7 +352,6 @@ async function saveManual(event) {
     warning.textContent = `Encaixe fora da regra (${review.problems.join(", ")}), registrado por ${session.name}.`;
   }
   const payload = {
-    id: editingId,
     date: draft.date,
     time: draft.time,
     minutes: draft.minutes,
@@ -292,13 +363,14 @@ async function saveManual(event) {
     payment: $("m-pagamento").value,
     note: $("m-nota").value.trim(),
     by: session.name,
+    status: "agendado",
     override: draft.override,
   };
   if (live && studio.scriptUrl) {
     const response = await fetch(studio.scriptUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "admin", code: $("senha").value, op: editingId ? "edit" : "book", booking: payload }),
+      body: JSON.stringify({ action: "admin", code: $("senha").value, op: "book", booking: payload }),
     });
     const data = await response.json();
     if (!data.ok) {
@@ -306,13 +378,10 @@ async function saveManual(event) {
       warning.textContent = data.error || "Não foi possível gravar.";
       return;
     }
-    rows = data.rows;
-  } else if (editingId) {
-    rows = rows.map((row) => (row.id === editingId ? { ...row, ...payload } : row));
+    applyRows(data.rows);
   } else {
-    rows.push({ ...payload, id: `demo-${Date.now()}` });
+    rows.push(normalizeBookingRow({ ...payload, id: `demo-${Date.now()}` }));
   }
-  editingId = "";
   $("m-salvar").textContent = "Bloquear horário";
   $("m-override").checked = false;
   $("m-override-label").hidden = true;
@@ -368,7 +437,7 @@ async function enter(event) {
     return;
   }
   live = true;
-  rows = data.rows;
+  applyRows(data.rows);
   openPanel(data.admin);
 }
 
@@ -387,6 +456,9 @@ $("login-form").addEventListener("submit", enter);
 $("filtro-pro").addEventListener("change", render);
 $("filtro-dia").addEventListener("change", render);
 $("aba-agenda").addEventListener("click", () => showTab("agenda"));
-$("aba-nova").addEventListener("click", () => showTab("nova"));
+$("aba-nova").addEventListener("click", () => {
+  inlineEditId = "";
+  showTab("nova");
+});
 $("m-servico").addEventListener("change", refreshProfessionalHint);
 $("form-nova").addEventListener("submit", saveManual);

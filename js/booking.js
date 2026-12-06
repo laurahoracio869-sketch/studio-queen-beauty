@@ -2,8 +2,116 @@ import { professionals, services, studio } from "./config.js";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
+const MONTHS_EN = {
+  jan: "01",
+  feb: "02",
+  mar: "03",
+  apr: "04",
+  may: "05",
+  jun: "06",
+  jul: "07",
+  aug: "08",
+  sep: "09",
+  oct: "10",
+  nov: "11",
+  dec: "12",
+};
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+/** Converte data da planilha ou do Apps Script para yyyy-MM-dd. */
+export function normalizeDate(value) {
+  if (value == null || value === "") return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(value);
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  }
+  const s = String(value).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (br) return `${br[3]}-${pad2(br[2])}-${pad2(br[1])}`;
+  const eng = s.match(/^[A-Za-z]{3} ([A-Za-z]{3}) (\d{2}) (\d{4})\b/);
+  if (eng) {
+    const month = MONTHS_EN[eng[1].toLowerCase()];
+    if (month) return `${eng[3]}-${month}-${eng[2]}`;
+  }
+  return s;
+}
+
+/**
+ * Converte hora da planilha ou do Apps Script para HH:mm.
+ * Em textos com GMT-0306 (valores de 1899), usa o relógio escrito, sem converter o fuso.
+ */
+export function normalizeTime(value) {
+  if (value == null || value === "") return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(value);
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+    let hour = get("hour");
+    if (hour === "24") hour = "00";
+    return `${hour}:${get("minute")}`;
+  }
+  const s = String(value).trim();
+  const plain = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (plain) return `${pad2(plain[1])}:${plain[2]}`;
+  const wall = s.match(/^[A-Za-z]{3} [A-Za-z]{3} \d{2} \d{4} (\d{2}):(\d{2})(?::\d{2})?\s+GMT/i);
+  if (wall) return `${wall[1]}:${wall[2]}`;
+  const gmt = s.match(/\b(\d{2}):(\d{2})(?::\d{2})?\s+GMT/i);
+  if (gmt) return `${gmt[1]}:${gmt[2]}`;
+  const iso = s.match(/^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/);
+  if (iso) {
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "America/Sao_Paulo",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(parsed);
+      const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+      let hour = get("hour");
+      if (hour === "24") hour = "00";
+      return `${hour}:${get("minute")}`;
+    }
+  }
+  const any = s.match(/\b(\d{1,2}):(\d{2})\b/);
+  if (any) return `${pad2(any[1])}:${any[2]}`;
+  return s;
+}
+
+export function normalizeStatus(value) {
+  const s = String(value || "").trim().toLowerCase();
+  if (s === "realizado") return "realizado";
+  if (s === "cancelado") return "cancelado";
+  return "agendado";
+}
+
+export function normalizeBookingRow(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    date: normalizeDate(row.date),
+    time: normalizeTime(row.time),
+    status: normalizeStatus(row.status),
+  };
+}
+
 export function timeToMinutes(hhmm) {
-  const [h, m] = hhmm.split(":").map(Number);
+  const [h, m] = normalizeTime(hhmm).split(":").map(Number);
   return h * 60 + m;
 }
 
@@ -23,7 +131,7 @@ export function weekdayKey(isoDate) {
 }
 
 export function formatDateBR(isoDate) {
-  const [y, m, d] = isoDate.split("-");
+  const [y, m, d] = normalizeDate(isoDate).split("-");
   return `${d}/${m}/${y}`;
 }
 
@@ -160,7 +268,7 @@ function blockInterval(block) {
 }
 
 function blockHits(block, isoDate, professionalId) {
-  if (block.date !== isoDate) return false;
+  if (normalizeDate(block.date) !== normalizeDate(isoDate)) return false;
   if (block.scope === "studio") return true;
   return block.scope === professionalId;
 }
