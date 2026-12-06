@@ -40,6 +40,14 @@ export const studio = {
     sat: { until: "18:00", mode: "start" },
   },
   slotStepMinutes: 30,
+  /**
+   * Pausa confirmada: param às 12h e voltam a atender às 13h30.
+   * Nenhum horário novo começa nesse intervalo nem atravessa o meio-dia.
+   * Domingo e segunda o expediente acaba às 13h30, então nada passa das 12h.
+   */
+  lunch: { start: "12:00", end: "13:30" },
+  /** Vazio até a publicação do Apps Script. A agenda estática continua valendo. */
+  scriptUrl: "",
   /** Desta data em diante o horário do dia a dia está a confirmar. */
   hoursUnconfirmedFrom: "2026-12-26",
   closedDates: ["2026-12-24", "2026-12-25", "2026-12-31"],
@@ -333,8 +341,8 @@ export const services = [
 export const gallery = [
   { src: "img/chaves-logo.jpg", alt: "Chaves diante da logo dourada do Studio Queen Beauty" },
   { src: "img/sala.jpg", alt: "Sala do studio, com a maca e o nicho de esmaltes" },
-  { src: "img/donas.jpg", alt: "Talita e Steffane, proprietárias do studio" },
-  { src: "img/donas-chaves.jpg", alt: "Talita e Steffane com as chaves do espaço" },
+  { src: "img/donas.jpg", alt: "Talita e Steffane, proprietárias do studio", frame: "faces" },
+  { src: "img/donas-chaves.jpg", alt: "Talita e Steffane com as chaves do espaço", frame: "faces" },
   { src: "img/nicho-esmaltes.jpg", alt: "Nicho iluminado de esmaltes" },
   { src: "img/mesa-nicho.jpg", alt: "Mesa de unhas ao lado do nicho de esmaltes" },
   { src: "img/cafe.jpg", alt: "Cantinho do café, na parede com ramos dourados" },

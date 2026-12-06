@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Área administrativa · Studio Queen Beauty</title>
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./index.html">
+        <img src="./img/logo.png" alt="Studio Queen Beauty" />
+      </a>
+      <nav class="nav" aria-label="Administração">
+        <a href="./index.html">Site</a>
+        <a class="nav-cta" href="./admin.html">Área administrativa</a>
+      </nav>
+    </header>
+    <main class="section">
+      <div class="wrap">
+        <p class="kicker">Uso interno</p>
+        <h2>Área administrativa</h2>
+        <p class="section-lead" id="admin-lead">
+          Talita, Steffane e a okaasan acompanham a agenda de cada profissional. Os dados de clientes não aparecem no site público.
+        </p>
+        <form class="book admin-login" id="login-form">
+          <div class="field">
+            <label for="senha">Código de acesso</label>
+            <input id="senha" type="password" autocomplete="current-password" />
+          </div>
+          <button class="btn btn-primary" type="submit">Entrar</button>
+          <p class="form-error" id="login-error" hidden></p>
+        </form>
+        <section id="painel" hidden>
+          <p class="notice-inline" id="demo-note" hidden>
+            Demonstração com nomes fictícios. Cada pessoa entra com o próprio código, conferido na planilha. Esta tela não guarda código nenhum.
+          </p>
+          <p id="quem-entrou" class="section-lead"></p>
+          <div class="admin-tabs" role="tablist">
+            <button type="button" class="btn btn-primary" id="aba-agenda">Agenda</button>
+            <button type="button" class="btn btn-ghost" id="aba-nova">Nova marcação</button>
+          </div>
+          <div id="painel-agenda">
+          <div class="admin-tools">
+            <label>Profissional
+              <select id="filtro-pro">
+                <option value="todas">As duas</option>
+                <option value="talita">Talita</option>
+                <option value="steffane">Steffane</option>
+              </select>
+            </label>
+            <label>Dia
+              <input id="filtro-dia" type="date" value="2026-12-08" />
+            </label>
+          </div>
+          <h3 class="admin-title">Horários marcados</h3>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Dia</th>
+                  <th>Hora</th>
+                  <th>Profissional</th>
+                  <th>Cliente</th>
+                  <th>Serviço</th>
+                  <th>Pagamento</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="linhas"></tbody>
+            </table>
+          </div>
+          <h3 class="admin-title">Horários livres no dia</h3>
+          <div id="livres" class="free-list"></div>
+          </div>
+          <form class="book" id="form-nova" hidden>
+            <h3 class="admin-title">Nova marcação</h3>
+            <p class="section-lead">Para um horário que chegou pelo WhatsApp. A profissional segue o serviço.</p>
+            <div class="field">
+              <label for="m-cliente">Cliente</label>
+              <input id="m-cliente" type="text" />
+            </div>
+            <div class="field">
+              <label for="m-telefone">Telefone (opcional)</label>
+              <input id="m-telefone" type="tel" />
+            </div>
+            <div class="field">
+              <label for="m-servico">Serviço</label>
+              <select id="m-servico"></select>
+            </div>
+            <p class="hint" id="m-pro"></p>
+            <div class="field">
+              <label for="m-data">Dia</label>
+              <input id="m-data" type="date" value="2026-12-09" />
+            </div>
+            <div class="field">
+              <label for="m-hora">Início</label>
+              <input id="m-hora" type="time" value="13:30" />
+            </div>
+            <div class="field">
+              <label for="m-pagamento">Pagamento</label>
+              <select id="m-pagamento">
+                <option value="aguardando">Aguardando sinal</option>
+                <option value="sinal">Sinal pago</option>
+                <option value="pago">Pago</option>
+                <option value="pendente">Pendente</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="m-nota">Observação</label>
+              <input id="m-nota" type="text" />
+            </div>
+            <p class="form-error" id="m-aviso" hidden></p>
+            <label class="check" id="m-override-label" hidden>
+              <input id="m-override" type="checkbox" />
+              <span>Encaixar mesmo assim. Eu vi o aviso e quero ocupar esse horário.</span>
+            </label>
+            <button class="btn btn-primary" type="submit" id="m-salvar">Bloquear horário</button>
+          </form>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./js/admin.js"></script>
+  </body>
+</html>

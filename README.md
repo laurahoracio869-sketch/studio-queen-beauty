@@ -70,6 +70,8 @@ Dia inteiro:
 - Cílios e sobrancelhas não têm horário no domingo.
 - De terça a sábado, o último horário começa às 18h. Domingo e segunda, o atendimento acaba até 13h30.
 - Abertura: 8h30 de segunda a sexta, 8h no sábado, 9h no domingo.
+- Pausa do almoço das 12h às 13h30. O atendimento volta às 13h30. Domingo e segunda nada passa das 12h, porque o expediente acaba às 13h30.
+- `studio.lunch` em `js/config.js` guarda esse intervalo. `studio.scriptUrl` fica vazio até o Apps Script estar no ar.
 - 24, 25 e 31/12/2026 não têm atendimento. 26/12 abre como sábado: 8h, último início às 18h, com a Steffane.
 - 21/12/2026 não tem horário livre. A página não explica o motivo.
 - 27 a 30/12/2026 seguem o atendimento, com a marca "horário a confirmar".
@@ -86,3 +88,19 @@ Em `js/config.js`, com `durationConfirmed: false`:
 - O horário a partir de 26/12/2026. A página segue a mesma semana e avisa que está a confirmar.
 
 Os números que estão nesses serviços servem só para a grade não ficar vazia. Troque pelo valor oficial e marque `durationConfirmed: true`.
+
+## Ligar a agenda online
+
+Enquanto `studio.scriptUrl` estiver vazio, o site usa só o `agenda.json` e o WhatsApp. Quando o Apps Script estiver publicado, um horário confirmado no site é gravado na planilha, some da grade para todo mundo e a okaasan recebe um e-mail. A cliente segue para o WhatsApp para combinar o sinal de 50%.
+
+1. Entre em [script.google.com](https://script.google.com) com laurahoracio869@gmail.com.
+2. Novo projeto. Cole o arquivo `Code.gs` que está junto do pacote interno (não vai no site público).
+3. Crie uma planilha Google. Na primeira aba, importe `agenda-inicial.csv`. O nome da aba precisa ser `Agenda`.
+4. No Apps Script, ligue essa planilha (Extensões → Apps Script, a partir da própria planilha).
+5. Crie a aba `Acessos` com as colunas codigo, pessoa, papel e ativo. Cada uma tem o próprio código. Papel: `okaasan`, `talita` ou `steffane`. Para trocar um código, edite a célula. Para revogar, mude ativo para `nao`. Os códigos não entram no site.
+6. Em Propriedades do script, crie `NOTIFY_EMAIL` com `laurahoracio869@gmail.com`.
+7. Implantar → Nova implantação → App da Web. Executar como você. Quem pode acessar: qualquer pessoa.
+8. Copie a URL que termina em `/exec` para `studio.scriptUrl` em `js/config.js` e publique o site de novo.
+9. Abra `admin.html` e entre com o código. A Talita já vê a agenda de unhas; a Steffane, a de cílios e sobrancelhas. As duas agendas ficam no filtro. Nova marcação, editar, marcar pago e liberar horário ficam registrados em `alteradoPor`.
+
+A página pública só recebe intervalos ocupados. Nome, telefone e pagamento ficam na planilha.

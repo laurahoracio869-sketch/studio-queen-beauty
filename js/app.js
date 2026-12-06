@@ -140,6 +140,7 @@ function renderGallery() {
     img.src = photo.src;
     img.alt = photo.alt;
     img.loading = "lazy";
+    if (photo.frame) img.className = photo.frame;
     list.append(img);
   }
 }
@@ -407,11 +408,11 @@ function bind() {
     renderSlots();
     renderPreview();
   });
-  $("send").addEventListener("click", (event) => {
+  $("send").addEventListener("click", async (event) => {
+    event.preventDefault();
     const name = $("nome").value.trim();
     const service = selectedService();
     if (!name || !service || !state.date || !state.time || state.agendaError) {
-      event.preventDefault();
       const missing = !name
         ? "Escreva seu nome."
         : !service
@@ -420,8 +421,60 @@ function bind() {
             ? "Escolha o dia."
             : state.agendaError || "Escolha um horário livre.";
       showError(missing);
+      return;
     }
+    const text = buildRequest({
+      name,
+      service,
+      date: state.date,
+      time: state.time,
+      comboService: selectedCombo(),
+      addons: selectedAddons(),
+    });
+    if (studio.scriptUrl) {
+      const saved = await reserveSlot({ name, service, date: state.date, time: state.time });
+      if (saved.conflict) {
+        showError(saved.error || "Esse horário acabou de ser ocupado. Escolha outro.");
+        await loadAgenda();
+        return;
+      }
+      if (saved.ok) {
+        state.agenda.blocks.push({
+          date: state.date,
+          start: state.time,
+          minutes: service.durationMinutes,
+          scope: service.professionalId,
+        });
+        state.time = "";
+        renderSlots();
+        renderPreview();
+      }
+    }
+    window.open(whatsAppUrl(text), "_blank", "noopener");
   });
+}
+
+async function reserveSlot({ name, service, date, time }) {
+  try {
+    const response = await fetch(studio.scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "book",
+        name,
+        service: service.name,
+        professional: service.professionalId,
+        date,
+        time,
+        minutes: service.durationMinutes,
+      }),
+    });
+    const data = await response.json();
+    if (data && data.ok === false) return { ok: false, conflict: true, error: data.error };
+    return data;
+  } catch {
+    return { ok: false };
+  }
 }
 
 async function loadAgenda() {
@@ -429,6 +482,17 @@ async function loadAgenda() {
     const response = await fetch("./agenda.json", { cache: "no-store" });
     if (!response.ok) throw new Error("agenda");
     state.agenda = await response.json();
+    if (studio.scriptUrl) {
+      try {
+        const remote = await fetch(`${studio.scriptUrl}?action=busy`);
+        const data = await remote.json();
+        if (data.ok && Array.isArray(data.blocks)) {
+          state.agenda.blocks.push(...data.blocks);
+        }
+      } catch {
+        /* a agenda local continua valendo */
+      }
+    }
     state.agendaError = "";
   } catch {
     state.agendaError = "Não foi possível carregar a agenda. Atualize a página ou chame no WhatsApp.";

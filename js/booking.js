@@ -76,6 +76,50 @@ function appointmentFits(start, duration, bounds) {
   return end <= bounds.until;
 }
 
+export function overlapsLunch(startMin, endMin, config = studio) {
+  const lunchStart = timeToMinutes(config.lunch.start);
+  const lunchEnd = timeToMinutes(config.lunch.end);
+  return startMin < lunchEnd && lunchStart < endMin;
+}
+
+/** Talita abre na própria agenda; Steffane na dela; okaasan vê as duas. */
+export function defaultAgendaFilter(role) {
+  if (role === "talita") return "talita";
+  if (role === "steffane") return "steffane";
+  return "todas";
+}
+
+/**
+ * Marcação manual. problems lista o que foge da regra.
+ * Com override, a marcação segue mesmo assim.
+ */
+export function reviewManualBooking({
+  date,
+  time,
+  minutes,
+  professionalId,
+  agenda,
+  config = studio,
+  override = false,
+}) {
+  const problems = [];
+  const start = timeToMinutes(time);
+  const duration = Number(minutes);
+  if (!date || !time || !duration || duration <= 0) problems.push("incompleto");
+  if (date && isClosedDate(date, config)) problems.push("fechado");
+  if (date && time && duration > 0) {
+    const bounds = dayBounds(date, config);
+    if (start < bounds.start || !appointmentFits(start, duration, bounds)) problems.push("expediente");
+    if (overlapsLunch(start, start + duration, config)) problems.push("almoco");
+  }
+  const professional = professionalById(professionalId);
+  if (professional && date && !professionalWorksOn(professional, date)) problems.push("folga");
+  if (date && time && duration > 0 && intervalBusy(date, start, start + duration, professionalId, agenda)) {
+    problems.push("ocupado");
+  }
+  return { ok: problems.length === 0 || Boolean(override), problems };
+}
+
 export function professionalById(id) {
   return professionals.find((person) => person.id === id) ?? null;
 }
@@ -179,12 +223,18 @@ export function listSlots({
       status = "indisponivel";
     } else if (intervalBusy(date, t, end, service.professionalId, agenda)) {
       status = "indisponivel";
+    } else if (overlapsLunch(t, end, config)) {
+      status = "indisponivel";
     } else if (useCombo) {
       const nailStart = end;
       const nailEnd = nailStart + comboService.durationMinutes;
       const nailFits =
         bounds.mode === "start" ? nailStart <= bounds.until : nailEnd <= bounds.until;
-      if (!nailFits || intervalBusy(date, nailStart, nailEnd, comboService.professionalId, agenda)) {
+      if (
+        !nailFits ||
+        overlapsLunch(nailStart, nailEnd, config) ||
+        intervalBusy(date, nailStart, nailEnd, comboService.professionalId, agenda)
+      ) {
         status = "indisponivel";
       }
     }
@@ -211,7 +261,7 @@ export function buildRequest({
 }) {
   const professional = professionalById(service.professionalId);
   const lines = [
-    "Olá! Quero solicitar um horário no Studio Queen Beauty.",
+    "Olá! Quero confirmar este horário no Studio Queen Beauty e combinar o pagamento do sinal de 50%.",
     "",
     `Nome: ${name.trim().replace(/\s+/g, " ")}`,
     `Serviço: ${service.name}`,

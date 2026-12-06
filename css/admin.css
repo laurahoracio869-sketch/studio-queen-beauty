@@ -1,0 +1,24 @@
+.admin-login, #form-nova { max-width: 36rem; margin-top: 1.2rem; }
+.admin-tabs { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.admin-tools { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1rem 0; }
+.admin-tools label { display: grid; gap: 0.3rem; font-weight: 600; }
+.admin-title {
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  font-weight: 500;
+  color: var(--heading);
+  margin: 1.2rem 0 0.6rem;
+}
+.table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; background: var(--paper); }
+.admin-table th, .admin-table td {
+  text-align: left;
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  font-size: 0.95rem;
+}
+.admin-table button { min-height: 36px; margin: 0.15rem 0.15rem 0 0; }
+.free-list { display: grid; gap: 0.35rem; }
+.pay-pendente, .pay-aguardando { color: #8a3d32; }
+.pay-pago, .pay-sinal { color: var(--ok); }
