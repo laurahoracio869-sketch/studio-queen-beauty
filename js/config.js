@@ -47,7 +47,7 @@ export const studio = {
    */
   lunch: { start: "12:00", end: "13:30" },
   /** Vazio até a publicação do Apps Script. A agenda estática continua valendo. */
-  scriptUrl: "",
+  scriptUrl: "https://script.google.com/macros/s/AKfycbwClnx23J7BaI7fG7s2wCQoAdiJoD6jT8ov5PUF7ykuRnr4dn_c1LnK9Wne0pmRaIJb5A/exec",
   /** Desta data em diante o horário do dia a dia está a confirmar. */
   hoursUnconfirmedFrom: "2026-12-26",
   closedDates: ["2026-12-24", "2026-12-25", "2026-12-31"],
