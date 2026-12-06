@@ -14,7 +14,7 @@ const demo = [
     serviceId: "banho-de-gel",
     payment: "aguardando",
     note: "Registro fictício para ver a tela.",
-    by: "Okaasan",
+    by: "Laura",
   },
   {
     id: "demo-2",
@@ -349,7 +349,7 @@ async function enter(event) {
     live = false;
     const choice = $("demo-papel")?.value || "okaasan";
     const people = {
-      okaasan: { name: "Okaasan", role: "okaasan" },
+      okaasan: { name: "Laura", role: "okaasan" },
       talita: { name: "Talita", role: "talita" },
       steffane: { name: "Steffane", role: "steffane" },
     };
@@ -376,7 +376,7 @@ const papel = document.createElement("div");
 papel.className = "field";
 papel.innerHTML = `<label for="demo-papel">Na demonstração, entrar como</label>
   <select id="demo-papel">
-    <option value="okaasan">Okaasan</option>
+    <option value="okaasan">Laura</option>
     <option value="talita">Talita</option>
     <option value="steffane">Steffane</option>
   </select>`;
