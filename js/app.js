@@ -2,9 +2,12 @@ import { gallery, professionals, serviceGroups, services, studio } from "./confi
 import {
   addDays,
   buildRequest,
+  formatDateBR,
+  isValidPhone,
   listSlots,
   normalizeDate,
   normalizeTime,
+  professionalById,
   publicMarks,
   salvadorClock,
   serviceById,
@@ -353,13 +356,29 @@ function syncComboFields() {
   if (!show) state.comboOn = false;
 }
 
+function readBooking() {
+  const name = $("nome").value.trim();
+  const phone = $("telefone").value.trim();
+  const service = selectedService();
+  if (!name) return { error: "Escreva seu nome." };
+  if (!isValidPhone(phone)) return { error: "Informe o WhatsApp, com DDD." };
+  if (!service) return { error: "Escolha o serviço." };
+  if (!state.date) return { error: "Escolha o dia." };
+  if (state.agendaError) return { error: state.agendaError };
+  if (!state.time) return { error: "Escolha um horário livre." };
+  return { name, phone, service, date: state.date, time: state.time };
+}
+
 function renderPreview() {
   const preview = $("preview");
   const send = $("send");
+  const sendSite = $("send-site");
   const name = $("nome").value.trim();
   const service = selectedService();
-  const ready = Boolean(name && service && state.date && state.time && !state.agendaError);
-  if (!ready) {
+  const messageReady = Boolean(name && service && state.date && state.time && !state.agendaError);
+  const ready = messageReady && isValidPhone($("telefone").value.trim());
+  sendSite.disabled = !ready;
+  if (!messageReady) {
     preview.textContent = "A mensagem aparece aqui quando o horário estiver escolhido.";
     send.href = `https://wa.me/${studio.whatsapp}`;
     send.setAttribute("aria-disabled", "true");
@@ -375,7 +394,7 @@ function renderPreview() {
   });
   preview.textContent = text;
   send.href = whatsAppUrl(text);
-  send.setAttribute("aria-disabled", "false");
+  send.setAttribute("aria-disabled", ready ? "false" : "true");
 }
 
 function showError(message) {
@@ -384,8 +403,31 @@ function showError(message) {
   el.textContent = message;
 }
 
+function showSiteConfirmation({ service, date, time }) {
+  const professional = professionalById(service.professionalId);
+  $("book-success-summary").textContent = [
+    `Serviço: ${service.name}`,
+    `Profissional: ${professional.name}`,
+    `Dia: ${formatDateBR(date)}`,
+    `Horário: ${time}`,
+  ].join("\n");
+  $("book-form").hidden = true;
+  $("book-success").hidden = false;
+  $("book-success").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetSiteConfirmation() {
+  $("book-form").hidden = false;
+  $("book-success").hidden = true;
+  $("book-success-summary").textContent = "";
+}
+
 function bind() {
   $("nome").addEventListener("input", () => {
+    showError("");
+    renderPreview();
+  });
+  $("telefone").addEventListener("input", () => {
     showError("");
     renderPreview();
   });
@@ -412,51 +454,79 @@ function bind() {
   });
   $("send").addEventListener("click", async (event) => {
     event.preventDefault();
-    const name = $("nome").value.trim();
-    const service = selectedService();
-    if (!name || !service || !state.date || !state.time || state.agendaError) {
-      const missing = !name
-        ? "Escreva seu nome."
-        : !service
-          ? "Escolha o serviço."
-          : !state.date
-            ? "Escolha o dia."
-            : state.agendaError || "Escolha um horário livre.";
-      showError(missing);
+    const booking = readBooking();
+    if (booking.error) {
+      showError(booking.error);
       return;
     }
     const text = buildRequest({
-      name,
-      service,
-      date: state.date,
-      time: state.time,
+      name: booking.name,
+      service: booking.service,
+      date: booking.date,
+      time: booking.time,
       comboService: selectedCombo(),
       addons: selectedAddons(),
     });
     if (studio.scriptUrl) {
-      const saved = await reserveSlot({ name, service, date: state.date, time: state.time });
+      const saved = await reserveSlot(booking);
       if (saved.conflict) {
         showError(saved.error || "Esse horário acabou de ser ocupado. Escolha outro.");
         await loadAgenda();
         return;
       }
-      if (saved.ok) {
-        state.agenda.blocks.push({
-          date: state.date,
-          start: state.time,
-          minutes: service.durationMinutes,
-          scope: service.professionalId,
-        });
-        state.time = "";
-        renderSlots();
-        renderPreview();
-      }
+      if (saved.ok) markSlotTaken(booking);
     }
     window.open(whatsAppUrl(text), "_blank", "noopener");
   });
+  $("send-site").addEventListener("click", async () => {
+    const booking = readBooking();
+    if (booking.error) {
+      showError(booking.error);
+      return;
+    }
+    if (!studio.scriptUrl) {
+      showError("Não foi possível registrar o pedido no site. Tente de novo ou envie pelo WhatsApp.");
+      return;
+    }
+    $("send-site").disabled = true;
+    const saved = await reserveSlot(booking);
+    if (saved.conflict) {
+      showError(saved.error || "Esse horário acabou de ser ocupado. Escolha outro.");
+      await loadAgenda();
+      renderPreview();
+      return;
+    }
+    if (!saved.ok) {
+      showError("Não foi possível registrar o pedido no site. Tente de novo ou envie pelo WhatsApp.");
+      renderPreview();
+      return;
+    }
+    markSlotTaken(booking);
+    showError("");
+    showSiteConfirmation(booking);
+  });
+  $("book-again").addEventListener("click", () => {
+    resetSiteConfirmation();
+    showError("");
+    renderSlots();
+    renderPreview();
+  });
+  $("book-form").addEventListener("submit", (event) => event.preventDefault());
 }
 
-async function reserveSlot({ name, service, date, time }) {
+function markSlotTaken({ service, date, time }) {
+  state.agenda.blocks.push({
+    date,
+    start: time,
+    minutes: service.durationMinutes,
+    scope: service.professionalId,
+  });
+  state.time = "";
+  renderSlots();
+  renderPreview();
+}
+
+async function reserveSlot({ name, phone, service, date, time }) {
   try {
     const response = await fetch(studio.scriptUrl, {
       method: "POST",
@@ -464,6 +534,7 @@ async function reserveSlot({ name, service, date, time }) {
       body: JSON.stringify({
         action: "book",
         name,
+        phone,
         service: service.name,
         professional: service.professionalId,
         date,

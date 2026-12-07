@@ -403,3 +403,16 @@ export function buildRequest({
 export function whatsAppUrl(text, config = studio) {
   return `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(text)}`;
 }
+
+/** Aceita telefone brasileiro com 10 ou 11 dígitos, com ou sem DDI 55. */
+export function digitsPhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length >= 12 && digits.startsWith("55")) return digits.slice(2);
+  return digits;
+}
+
+export function isValidPhone(value) {
+  const digits = digitsPhone(value);
+  return digits.length === 10 || digits.length === 11;
+}
+

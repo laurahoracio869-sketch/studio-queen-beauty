@@ -396,6 +396,26 @@ input, select {
   min-height: 7rem;
   color: var(--muted);
 }
+.book-actions { display: grid; gap: 0.55rem; }
+.book-success {
+  display: grid;
+  gap: 0.65rem;
+  background: #fff;
+  border: 1px solid var(--ok);
+  border-radius: 0.9rem;
+  padding: 0.95rem 1rem;
+  color: var(--ink);
+}
+.book[hidden], .book-success[hidden] { display: none !important; }
+.book-success h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--heading);
+}
+.book-success p { margin: 0; }
+#book-success-summary { white-space: pre-wrap; }
 .fine { color: var(--gold); font-weight: 600; text-align: center; }
 .footer { padding: 1.6rem 0 2.2rem; color: var(--muted); }
 .footer-row { display: grid; gap: 0.6rem; align-items: center; }

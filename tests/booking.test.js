@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  digitsPhone,
   intervalBusy,
+  isValidPhone,
   normalizeDate,
   normalizeStatus,
   normalizeTime,
@@ -63,4 +65,20 @@ test("cancelled rows are excluded from busy checks by the admin filter contract"
   const cancelledSkipped = { blocks: [] };
   assert.equal(intervalBusy("2026-12-07", 8 * 60, 9 * 60, "steffane", active), true);
   assert.equal(intervalBusy("2026-12-07", 8 * 60, 9 * 60, "steffane", cancelledSkipped), false);
+});
+
+test("isValidPhone accepts Brazilian numbers with 10 or 11 digits", () => {
+  assert.equal(isValidPhone("71987957160"), true);
+  assert.equal(isValidPhone("(71) 98795-7160"), true);
+  assert.equal(isValidPhone("71 3322-1234"), true);
+  assert.equal(isValidPhone("+55 71 98795-7160"), true);
+  assert.equal(isValidPhone("5571987957160"), true);
+  assert.equal(isValidPhone(""), false);
+  assert.equal(isValidPhone("98795-7160"), false);
+  assert.equal(isValidPhone("71 98795"), false);
+});
+
+test("digitsPhone strips punctuation and optional 55 country code", () => {
+  assert.equal(digitsPhone("(71) 98795-7160"), "71987957160");
+  assert.equal(digitsPhone("+55 (71) 98795-7160"), "71987957160");
 });

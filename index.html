@@ -105,7 +105,7 @@
             </li>
             <li>
               <span>2</span>
-              <p>O site abre uma mensagem pronta no WhatsApp do studio, no número (71) 98795-7160.</p>
+              <p>Envie o pedido pelo WhatsApp, com a mensagem pronta no número (71) 98795-7160, ou escolha “Prosseguir com o agendamento pelo site”. Informe o seu WhatsApp, com DDD, para o studio poder falar com você.</p>
             </li>
             <li>
               <span>3</span>
@@ -173,7 +173,7 @@
             <p class="kicker">Agenda</p>
             <h2>Pedir um horário</h2>
             <p class="section-lead">
-              Escolha um horário livre. A mensagem vai para o WhatsApp. O horário só fica confirmado depois do sinal de 50%.
+              Escolha um horário livre e envie o pedido pelo WhatsApp ou continue o agendamento pelo site. Informe o seu WhatsApp, com DDD. O horário só fica confirmado depois do sinal de 50%.
             </p>
             <p class="notice-inline" data-notice>
               O studio fecha nos dias 24, 25 e 31 de dezembro. Nos outros dias, o atendimento segue normal.
@@ -184,6 +184,11 @@
             <div class="field">
               <label for="nome">Seu nome</label>
               <input id="nome" name="nome" type="text" autocomplete="name" maxlength="80" required />
+            </div>
+            <div class="field">
+              <label for="telefone">WhatsApp</label>
+              <input id="telefone" name="telefone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required />
+              <p class="hint">Com DDD, para o studio poder falar com você.</p>
             </div>
             <div class="field">
               <label for="servico">Serviço</label>
@@ -220,12 +225,23 @@
               <p class="label-like">Mensagem que será enviada</p>
               <pre class="preview" id="preview">A mensagem aparece aqui quando o horário estiver escolhido.</pre>
             </div>
-            <a class="btn btn-primary btn-block" id="send" href="https://wa.me/5571987957160" target="_blank" rel="noopener noreferrer" aria-disabled="true">
-              Enviar pedido no WhatsApp
-            </a>
+            <div class="book-actions" id="book-actions">
+              <a class="btn btn-primary btn-block" id="send" href="https://wa.me/5571987957160" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                Enviar pedido no WhatsApp
+              </a>
+              <button type="button" class="btn btn-ghost btn-block" id="send-site" disabled>
+                Prosseguir com o agendamento pelo site
+              </button>
+            </div>
             <p class="fine">O horário só fica confirmado depois do sinal de 50%.</p>
           </form>
-        </div>
+          <div class="book book-success" id="book-success" hidden role="status">
+            <h3>Pedido recebido</h3>
+            <p id="book-success-summary"></p>
+            <p>O horário só fica confirmado depois do sinal de 50%. Aceitamos cartão, Pix e link de pagamento. O studio vai entrar em contato pelo WhatsApp informado.</p>
+            <button type="button" class="btn btn-ghost btn-block" id="book-again">Pedir outro horário</button>
+          </div>
+          </div>
       </section>
     </main>
 

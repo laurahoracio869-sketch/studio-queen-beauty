@@ -1,6 +1,6 @@
 # Studio Queen Beauty
 
-Site estático, em português, para pedir horário no Studio Queen Beauty, no Castelo Branco, em Salvador. Não há servidor nem etapa de build. O pedido abre uma mensagem pronta no WhatsApp. O horário só fica confirmado com o sinal de 50%.
+Site estático, em português, para pedir horário no Studio Queen Beauty, no Castelo Branco, em Salvador. Não há servidor nem etapa de build. A cliente pode enviar o pedido pelo WhatsApp, com uma mensagem pronta, ou continuar o agendamento pelo site. O horário só fica confirmado com o sinal de 50%.
 
 ## Abrir neste computador
 
@@ -91,7 +91,7 @@ Os números que estão nesses serviços servem só para a grade não ficar vazia
 
 ## Ligar a agenda online
 
-Enquanto `studio.scriptUrl` estiver vazio, o site usa só o `agenda.json` e o WhatsApp. Quando o Apps Script estiver publicado, um horário confirmado no site é gravado na planilha, some da grade para todo mundo e a okaasan recebe um e-mail. A cliente segue para o WhatsApp para combinar o sinal de 50%.
+Enquanto `studio.scriptUrl` estiver vazio, o site usa só o `agenda.json` e o WhatsApp. Quando o Apps Script estiver publicado, um horário pedido no site é gravado na planilha, some da grade para todo mundo e a okaasan recebe um e-mail. A cliente pode seguir para o WhatsApp para combinar o sinal de 50% ou escolher “Prosseguir com o agendamento pelo site”: o pedido fica registrado, aparece uma confirmação na página e o studio entra em contato pelo WhatsApp informado. Nos dois caminhos o horário só fica confirmado depois do sinal.
 
 1. Entre em [script.google.com](https://script.google.com) com laurahoracio869@gmail.com.
 2. Novo projeto. Cole o arquivo `Code.gs` que está junto do pacote interno (não vai no site público).
